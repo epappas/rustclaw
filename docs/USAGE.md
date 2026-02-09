@@ -34,6 +34,29 @@ With a system profile:
 rustclaw "analyze recent WhatsApp messages" --system-profile=./system.prompt.md
 ```
 
+## Core Tools
+
+Common building-block tools:
+- `http_request`
+- `json_query`
+- `workspace_search`
+- `memory_read`
+- `memory_append`
+- `time_now`
+- `bash`
+- `python`
+- `pip`
+- `uv`
+- `ansible`
+- `nmap`
+- `docker`
+- `systemd`
+- `grpc`
+- `tcp`
+- `udp`
+- `markdown_write`
+- `markdown_parse`
+
 ## Scheduling
 
 ```

@@ -14,6 +14,26 @@ Rustclaw exposes tools to the model via a JSON schema interface.
 - `cron` schedule recurring jobs
 - `message` send outbound messages to channels
 - `spawn` create a background subagent
+- `run_skill` execute an executable skill
+- `http_request` perform HTTP requests
+- `json_query` query JSON with JSONPath
+- `workspace_search` search files in the workspace
+- `memory_read` read memory
+- `memory_append` append memory
+- `time_now` return the current time
+- `bash` run a bash command
+- `python` run Python code
+- `pip` run pip via python -m pip
+- `uv` run uv with args
+- `ansible` run ansible with args
+- `nmap` run nmap with args
+- `docker` run docker with args
+- `systemd` run systemctl for a unit
+- `grpc` call gRPC endpoints via grpcurl
+- `tcp` send TCP messages
+- `udp` send UDP messages
+- `markdown_write` create markdown
+- `markdown_parse` parse markdown into headings/links/text
 
 ## Tool Safety
 

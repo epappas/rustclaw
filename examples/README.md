@@ -6,3 +6,5 @@ Small, focused examples that show Rustclaw's simplicity.
 - `prompt-first.md`: one-shot prompt mode
 - `cron.md`: a simple scheduled task
 - `subagent.md`: parallel work with a subagent
+- `core-tools.md`: key building-block tools
+- `network-tools.md`: tcp/udp examples

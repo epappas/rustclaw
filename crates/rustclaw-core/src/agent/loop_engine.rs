@@ -2,10 +2,20 @@ use crate::agent::context::ContextBuilder;
 use crate::agent::subagent::SubagentManager;
 use crate::agent::tools::cron::CronTool;
 use crate::agent::tools::filesystem::{EditFileTool, ListDirTool, ReadFileTool, WriteFileTool};
+use crate::agent::tools::extra::{
+    AnsibleTool, BashTool, DockerTool, GrpcTool, MarkdownParseTool, MarkdownWriterTool, NmapTool,
+    PipTool, PythonTool, SystemdTool, TcpTool, UdpTool, UvTool,
+};
+use crate::agent::tools::http::HttpRequestTool;
+use crate::agent::tools::json::JsonQueryTool;
+use crate::agent::tools::memory::{MemoryAppendTool, MemoryReadTool};
 use crate::agent::tools::message::MessageTool;
 use crate::agent::tools::registry::ToolRegistry;
+use crate::agent::tools::search::WorkspaceSearchTool;
 use crate::agent::tools::shell::ExecTool;
+use crate::agent::tools::skill::RunSkillTool;
 use crate::agent::tools::spawn::SpawnTool;
+use crate::agent::tools::time::TimeNowTool;
 use crate::agent::tools::web::{WebFetchTool, WebSearchTool};
 use crate::bus::events::{InboundMessage, OutboundMessage};
 use crate::bus::queue::MessageBus;
@@ -13,6 +23,7 @@ use crate::config::schema::ExecToolConfig;
 use crate::cron::service::CronService;
 use crate::providers::base::LlmProvider;
 use crate::session::manager::SessionManager;
+use crate::utils::helpers::builtin_skills_dir;
 use serde_json::json;
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -51,8 +62,36 @@ impl AgentLoop {
         restrict_to_workspace: bool,
         sessions: Option<SessionManager>,
     ) -> std::io::Result<Self> {
+        Self::new_with_system_profile(
+            bus,
+            provider,
+            workspace,
+            model,
+            max_iterations,
+            brave_api_key,
+            exec_config,
+            cron_service,
+            restrict_to_workspace,
+            sessions,
+            None,
+        )
+    }
+
+    pub fn new_with_system_profile(
+        bus: MessageBus,
+        provider: Arc<dyn LlmProvider>,
+        workspace: PathBuf,
+        model: Option<String>,
+        max_iterations: usize,
+        brave_api_key: Option<String>,
+        exec_config: ExecToolConfig,
+        cron_service: Option<Arc<CronService>>,
+        restrict_to_workspace: bool,
+        sessions: Option<SessionManager>,
+        system_profile: Option<String>,
+    ) -> std::io::Result<Self> {
         let model = model.unwrap_or_else(|| provider.default_model());
-        let context = ContextBuilder::new(&workspace)?;
+        let context = ContextBuilder::new_with_system_profile(&workspace, system_profile)?;
         let sessions = sessions.unwrap_or_else(SessionManager::new);
         let subagents = Arc::new(SubagentManager::new(
             provider.clone(),
@@ -102,6 +141,29 @@ impl AgentLoop {
         ));
         self.tools.register(WebSearchTool::new(self.brave_api_key.clone(), 5));
         self.tools.register(WebFetchTool::new(50_000));
+        self.tools.register(HttpRequestTool::new());
+        self.tools.register(JsonQueryTool::new());
+        self.tools.register(WorkspaceSearchTool::new(self.workspace.clone()));
+        if let Ok(mem_read) = MemoryReadTool::new(self.workspace.clone()) {
+            self.tools.register(mem_read);
+        }
+        if let Ok(mem_append) = MemoryAppendTool::new(self.workspace.clone()) {
+            self.tools.register(mem_append);
+        }
+        self.tools.register(TimeNowTool::new());
+        self.tools.register(BashTool::new());
+        self.tools.register(PythonTool::new());
+        self.tools.register(PipTool::new());
+        self.tools.register(UvTool::new());
+        self.tools.register(AnsibleTool::new());
+        self.tools.register(NmapTool::new());
+        self.tools.register(DockerTool::new());
+        self.tools.register(SystemdTool::new());
+        self.tools.register(GrpcTool::new());
+        self.tools.register(TcpTool::new());
+        self.tools.register(UdpTool::new());
+        self.tools.register(MarkdownWriterTool::new());
+        self.tools.register(MarkdownParseTool::new());
 
         let bus = self.bus.clone();
         let message_tool = self.message_tool.clone();
@@ -114,6 +176,10 @@ impl AgentLoop {
         if let Some(cron_tool) = &self.cron_tool {
             self.tools.register_arc(cron_tool.clone());
         }
+
+        let tools_arc = Arc::new(self.tools.clone());
+        let run_skill = RunSkillTool::new(self.workspace.clone(), tools_arc, builtin_skills_dir());
+        self.tools.register(run_skill);
     }
 
     pub async fn run(&self) {
