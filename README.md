@@ -51,10 +51,6 @@ Start the local bridge:
 rustclaw channels login
 ```
 
-## Policy
-
-Chinese tech providers and channels are intentionally excluded.
-
 ## Security
 
 See `SECURITY.md` and `docs/SAFETY.md`.

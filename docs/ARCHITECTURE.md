@@ -38,4 +38,4 @@ Rustclaw is a multi-crate Rust workspace with a core library and a CLI.
 
 ## Constraints
 
-- Chinese tech providers and channels are intentionally excluded
+- None
