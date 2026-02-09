@@ -17,6 +17,7 @@ use crate::agent::tools::skill::RunSkillTool;
 use crate::agent::tools::spawn::SpawnTool;
 use crate::agent::tools::time::TimeNowTool;
 use crate::agent::tools::web::{WebFetchTool, WebSearchTool};
+use crate::agent::tools::mcp::{connect_and_list, McpTool};
 use crate::bus::events::{InboundMessage, OutboundMessage};
 use crate::bus::queue::MessageBus;
 use crate::config::schema::ExecToolConfig;
@@ -48,6 +49,7 @@ pub struct AgentLoop {
     cron_tool: Option<Arc<CronTool>>,
     running: Arc<std::sync::Mutex<bool>>,
     plan_mode: bool,
+    mcp_servers: Vec<crate::mcp::McpServerConfig>,
 }
 
 impl AgentLoop {
@@ -104,6 +106,7 @@ impl AgentLoop {
             sessions,
             system_profile,
             false,
+            Vec::new(),
         )
     }
 
@@ -120,6 +123,7 @@ impl AgentLoop {
         sessions: Option<SessionManager>,
         system_profile: Option<String>,
         plan_mode: bool,
+        mcp_servers: Vec<crate::mcp::McpServerConfig>,
     ) -> std::io::Result<Self> {
         let model = model.unwrap_or_else(|| provider.default_model());
         let context = ContextBuilder::new_with_options(&workspace, system_profile, plan_mode)?;
@@ -153,8 +157,12 @@ impl AgentLoop {
             cron_tool,
             running: Arc::new(std::sync::Mutex::new(false)),
             plan_mode,
+            mcp_servers,
         };
         agent.register_default_tools();
+        if let Ok(rt) = tokio::runtime::Handle::try_current() {
+            let _ = rt.block_on(agent.register_mcp_tools());
+        }
         Ok(agent)
     }
 
@@ -213,6 +221,20 @@ impl AgentLoop {
         let tools_arc = Arc::new(self.tools.clone());
         let run_skill = RunSkillTool::new(self.workspace.clone(), tools_arc, builtin_skills_dir());
         self.tools.register(run_skill);
+    }
+
+    pub async fn register_mcp_tools(&mut self) {
+        for server in self.mcp_servers.clone() {
+            if !server.enabled {
+                continue;
+            }
+            if let Ok((client, specs)) = connect_and_list(&server).await {
+                for spec in specs {
+                    let tool = McpTool::new(client.clone(), spec);
+                    self.tools.register(tool);
+                }
+            }
+        }
     }
 
     pub async fn run(&self) {

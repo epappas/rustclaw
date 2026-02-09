@@ -198,7 +198,7 @@ async fn gateway(config: &Config, args: GatewayArgs, system_profile: Option<Path
     let cron = Arc::new(CronService::new(cron_store));
 
     let system_profile = read_system_profile(system_profile)?;
-    let agent = Arc::new(AgentLoop::new_with_options(
+    let mut agent = AgentLoop::new_with_options(
         bus.clone(),
         provider,
         config.workspace_path(),
@@ -211,7 +211,11 @@ async fn gateway(config: &Config, args: GatewayArgs, system_profile: Option<Path
         Some(session_manager.clone()),
         system_profile,
         plan,
-    )?);
+        Vec::new(),
+        config.tools.mcp.servers.clone(),
+    )?;
+    agent.register_mcp_tools().await;
+    let agent = Arc::new(agent);
 
     let cron_clone = cron.clone();
     let bus_clone = bus.clone();
@@ -278,7 +282,7 @@ async fn agent(config: &Config, args: AgentArgs, system_profile: Option<PathBuf>
     let bus = MessageBus::default();
     let provider = make_provider(config);
     let system_profile = read_system_profile(system_profile)?;
-    let agent = AgentLoop::new_with_options(
+    let mut agent = AgentLoop::new_with_options(
         bus.clone(),
         provider,
         config.workspace_path(),
@@ -291,7 +295,9 @@ async fn agent(config: &Config, args: AgentArgs, system_profile: Option<PathBuf>
         None,
         system_profile,
         plan,
+        config.tools.mcp.servers.clone(),
     )?;
+    agent.register_mcp_tools().await;
 
     if let Some(message) = args.message {
         let response = agent.process_direct(&message, &args.session, "cli", "direct").await;

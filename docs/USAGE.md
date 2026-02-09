@@ -66,6 +66,11 @@ Common building-block tools:
 - `markdown_write`
 - `markdown_parse`
 
+## MCP Tools
+
+Tools can be loaded from MCP servers configured in `tools.mcp.servers`.
+See `docs/MCP.md` for details.
+
 ## Scheduling
 
 ```

@@ -40,6 +40,7 @@ rustclaw --plan "order the current directory"
 - `docs/SUBAGENTS.md`
 - `docs/SAFETY.md`
 - `docs/TROUBLESHOOTING.md`
+- `docs/MCP.md`
 
 ## Features
 

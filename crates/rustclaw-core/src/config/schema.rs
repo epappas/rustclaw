@@ -1,5 +1,6 @@
 use crate::providers::registry::{find_provider_by_model, find_provider_by_name};
 use serde::{Deserialize, Serialize};
+use crate::mcp::McpConfig;
 use std::collections::HashMap;
 use std::path::PathBuf;
 
@@ -317,6 +318,8 @@ pub struct ToolsConfig {
     pub exec: ExecToolConfig,
     #[serde(default)]
     pub restrict_to_workspace: bool,
+    #[serde(default)]
+    pub mcp: McpConfig,
 }
 
 impl Default for ToolsConfig {
@@ -327,6 +330,7 @@ impl Default for ToolsConfig {
                 timeout: default_exec_timeout(),
             },
             restrict_to_workspace: false,
+            mcp: McpConfig { servers: Vec::new() },
         }
     }
 }
