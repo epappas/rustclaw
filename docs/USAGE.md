@@ -5,6 +5,7 @@
 - `rustclaw onboard` initializes config and workspace
 - `rustclaw agent` runs interactive chat
 - `rustclaw agent -m "..."` runs a single message
+- `rustclaw "..."` runs a single message without subcommands
 - `rustclaw gateway` runs the message bus + channels
 - `rustclaw status` shows config and provider status
 - `rustclaw channels status` shows enabled channels
@@ -22,10 +23,28 @@ You: spawn a subagent to scan the repo for TODOs
 Rustclaw: Subagent started. I will notify you when it completes.
 ```
 
+## Prompt-First CLI
+
+```
+rustclaw "order the current directory"
+```
+
+With a system profile:
+```
+rustclaw "analyze recent WhatsApp messages" --system-profile=./system.prompt.md
+```
+
 ## Scheduling
 
 ```
 rustclaw cron add -n "daily-summary" -m "Summarize todays notes" --cron "0 9 * * *"
+```
+
+## Executable Skills
+
+```
+rustclaw agent
+You: run_skill name=repo-audit inputs.path=.
 ```
 
 ## Configuration Precedence

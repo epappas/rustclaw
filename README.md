@@ -10,6 +10,18 @@ cargo build --release
 ./target/release/rustclaw agent
 ```
 
+## Prompt-First CLI
+
+Run a one-shot prompt without subcommands:
+```
+rustclaw "order the current directory"
+```
+
+Inject a system profile:
+```
+rustclaw "analyze recent WhatsApp messages" --system-profile=./system.prompt.md
+```
+
 ## Documentation
 
 - `docs/GETTING_STARTED.md`

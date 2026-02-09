@@ -40,6 +40,17 @@ Edit `~/.rustclaw/config.json`:
 ./target/release/rustclaw agent
 ```
 
+## Prompt-First CLI
+
+```
+./target/release/rustclaw "order the current directory"
+```
+
+With a system profile:
+```
+./target/release/rustclaw "analyze recent WhatsApp messages" --system-profile=./system.prompt.md
+```
+
 ## Run the Gateway
 
 ```
