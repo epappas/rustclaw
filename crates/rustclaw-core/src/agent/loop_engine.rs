@@ -24,7 +24,7 @@ use crate::config::schema::ExecToolConfig;
 use crate::cron::service::CronService;
 use crate::providers::base::LlmProvider;
 use crate::session::manager::SessionManager;
-use crate::utils::helpers::builtin_skills_dir;
+use crate::utils::helpers::{builtin_skills_dir, generated_skills_dir, safe_filename};
 use serde_json::json;
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -224,17 +224,66 @@ impl AgentLoop {
     }
 
     pub async fn register_mcp_tools(&mut self) {
+        let generated_dir = generated_skills_dir(&self.workspace).ok();
         for server in self.mcp_servers.clone() {
             if !server.enabled {
                 continue;
             }
             if let Ok((client, specs)) = connect_and_list(&server).await {
+                if let Some(dir) = &generated_dir {
+                    let _ = Self::write_mcp_skill(dir, &server.name, &specs);
+                }
                 for spec in specs {
                     let tool = McpTool::new(client.clone(), spec);
                     self.tools.register(tool);
                 }
             }
         }
+    }
+
+    fn write_mcp_skill(
+        base_dir: &PathBuf,
+        server_name: &str,
+        specs: &[crate::mcp::McpToolSpec],
+    ) -> std::io::Result<()> {
+        let skill_name = format!("mcp-{}", safe_filename(server_name));
+        let skill_dir = base_dir.join(&skill_name);
+        std::fs::create_dir_all(&skill_dir)?;
+
+        let tool_names: Vec<String> = specs.iter().map(|s| s.name.clone()).collect();
+        let metadata = serde_json::json!({
+            "mcp_server": server_name,
+            "tools": tool_names,
+        });
+        let metadata_str = serde_json::to_string(&metadata).unwrap_or_else(|_| "{}".to_string());
+        let metadata_escaped = metadata_str.replace('\\', "\\\\").replace('"', "\\\"");
+
+        let mut content = String::new();
+        content.push_str("---\n");
+        content.push_str(&format!("name: {skill_name}\n"));
+        content.push_str(&format!("description: \"MCP server: {server_name}\"\n"));
+        content.push_str(&format!("metadata: \"{}\"\n", metadata_escaped));
+        content.push_str("---\n\n");
+        content.push_str(&format!("# MCP Server: {server_name}\n\n"));
+        content.push_str("This skill describes the tools exposed by the MCP server. Use the tool name directly when calling tools.\n\n");
+        content.push_str("## Available Tools\n\n");
+
+        for spec in specs {
+            content.push_str(&format!("### {}\n\n", spec.name));
+            if let Some(desc) = &spec.description {
+                if !desc.trim().is_empty() {
+                    content.push_str(desc.trim());
+                    content.push_str("\n\n");
+                }
+            }
+            let schema = serde_json::to_string_pretty(&spec.input_schema).unwrap_or_else(|_| "{}".to_string());
+            content.push_str("Input schema:\n\n```json\n");
+            content.push_str(&schema);
+            content.push_str("\n```\n\n");
+        }
+
+        std::fs::write(skill_dir.join("SKILL.md"), content)?;
+        Ok(())
     }
 
     pub async fn run(&self) {

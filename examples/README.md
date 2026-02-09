@@ -9,3 +9,4 @@ Small, focused examples that show Rustclaw's simplicity.
 - `subagent.md`: parallel work with a subagent
 - `core-tools.md`: key building-block tools
 - `network-tools.md`: tcp/udp examples
+- `mcp.md`: MCP tools and generated skills

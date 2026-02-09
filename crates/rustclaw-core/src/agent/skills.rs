@@ -5,14 +5,24 @@ use std::path::{Path, PathBuf};
 #[derive(Clone)]
 pub struct SkillsLoader {
     workspace_skills: PathBuf,
+    generated_skills: Option<PathBuf>,
     builtin_skills: Option<PathBuf>,
 }
 
 impl SkillsLoader {
     pub fn new(workspace: &Path, builtin_skills_dir: Option<PathBuf>) -> Self {
+        Self::new_with_generated(workspace, builtin_skills_dir, Some(workspace.join(".rustclaw").join("skills")))
+    }
+
+    pub fn new_with_generated(
+        workspace: &Path,
+        builtin_skills_dir: Option<PathBuf>,
+        generated_skills_dir: Option<PathBuf>,
+    ) -> Self {
         let workspace_skills = workspace.join("skills");
         Self {
             workspace_skills,
+            generated_skills: generated_skills_dir,
             builtin_skills: builtin_skills_dir,
         }
     }
@@ -49,6 +59,25 @@ impl SkillsLoader {
                                 let name = path.file_name().unwrap_or_default().to_string_lossy().to_string();
                                 if !skills.iter().any(|s| s.name == name) {
                                     skills.push(SkillInfo { name, path: skill_file, source: SkillSource::Builtin });
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        if let Some(generated) = &self.generated_skills {
+            if generated.exists() {
+                if let Ok(entries) = std::fs::read_dir(generated) {
+                    for entry in entries.flatten() {
+                        let path = entry.path();
+                        if path.is_dir() {
+                            let skill_file = path.join("SKILL.md");
+                            if skill_file.exists() {
+                                let name = path.file_name().unwrap_or_default().to_string_lossy().to_string();
+                                if !skills.iter().any(|s| s.name == name) {
+                                    skills.push(SkillInfo { name, path: skill_file, source: SkillSource::Generated });
                                 }
                             }
                         }
@@ -222,6 +251,12 @@ impl SkillsLoader {
                 return Some(builtin_path);
             }
         }
+        if let Some(generated) = &self.generated_skills {
+            let generated_path = generated.join(name).join("SKILL.md");
+            if generated_path.exists() {
+                return Some(generated_path);
+            }
+        }
         None
     }
 }
@@ -237,6 +272,7 @@ pub struct SkillInfo {
 pub enum SkillSource {
     Workspace,
     Builtin,
+    Generated,
 }
 
 fn escape_xml(s: &str) -> String {

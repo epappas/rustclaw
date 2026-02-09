@@ -35,6 +35,10 @@ pub fn skills_dir(workspace: Option<&Path>) -> std::io::Result<PathBuf> {
     ensure_dir(&ws.join("skills"))
 }
 
+pub fn generated_skills_dir(workspace: &Path) -> std::io::Result<PathBuf> {
+    ensure_dir(&workspace.join(".rustclaw").join("skills"))
+}
+
 pub fn builtin_skills_dir() -> Option<PathBuf> {
     if let Ok(path) = env::var("RUSTCLAW_BUILTIN_SKILLS") {
         let p = PathBuf::from(path);

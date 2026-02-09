@@ -71,6 +71,8 @@ Common building-block tools:
 Tools can be loaded from MCP servers configured in `tools.mcp.servers`.
 See `docs/MCP.md` for details.
 
+MCP servers also generate a skill entry under `.rustclaw/skills/mcp-<server>/SKILL.md` for discovery.
+
 ## Scheduling
 
 ```

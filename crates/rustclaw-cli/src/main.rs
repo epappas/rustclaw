@@ -211,7 +211,6 @@ async fn gateway(config: &Config, args: GatewayArgs, system_profile: Option<Path
         Some(session_manager.clone()),
         system_profile,
         plan,
-        Vec::new(),
         config.tools.mcp.servers.clone(),
     )?;
     agent.register_mcp_tools().await;
