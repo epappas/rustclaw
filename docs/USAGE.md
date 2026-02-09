@@ -1,0 +1,41 @@
+# Usage
+
+## CLI Commands
+
+- `rustclaw onboard` initializes config and workspace
+- `rustclaw agent` runs interactive chat
+- `rustclaw agent -m "..."` runs a single message
+- `rustclaw gateway` runs the message bus + channels
+- `rustclaw status` shows config and provider status
+- `rustclaw channels status` shows enabled channels
+- `rustclaw channels login` starts the WhatsApp bridge
+- `rustclaw cron` manages scheduled jobs
+
+## Example Session
+
+```
+$ rustclaw agent
+You: summarize the latest project notes
+Rustclaw: Here is a brief summary...
+
+You: spawn a subagent to scan the repo for TODOs
+Rustclaw: Subagent started. I will notify you when it completes.
+```
+
+## Scheduling
+
+```
+rustclaw cron add -n "daily-summary" -m "Summarize todays notes" --cron "0 9 * * *"
+```
+
+## Configuration Precedence
+
+1. CLI `--config`
+2. Environment `RUSTCLAW_*`
+3. `./.rustclaw/config.json`
+4. `~/.rustclaw/config.json`
+
+## Environment Variables
+
+- `RUSTCLAW_CONFIG` points to a config file
+- `RUSTCLAW_CONFIG_JSON` accepts full JSON configuration

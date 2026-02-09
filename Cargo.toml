@@ -1,0 +1,17 @@
+[workspace]
+members = [
+  "crates/rustclaw-core",
+  "crates/rustclaw-cli",
+]
+resolver = "2"
+
+[workspace.package]
+edition = "2021"
+license = "MIT OR Apache-2.0"
+authors = ["Spacejar Contributors"]
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+pedantic = { level = "warn", priority = -1 }
