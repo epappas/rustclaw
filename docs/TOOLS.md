@@ -28,6 +28,7 @@ Rustclaw exposes tools to the model via a JSON schema interface.
 - `ansible` run ansible with args
 - `nmap` run nmap with args
 - `docker` run docker with args
+- `docker_compose` run docker compose with auto-detection
 - `systemd` run systemctl for a unit
 - `grpc` call gRPC endpoints via grpcurl
 - `tcp` send TCP messages

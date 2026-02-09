@@ -290,6 +290,66 @@ impl Tool for DockerTool {
     }
 }
 
+pub struct DockerComposeTool;
+
+impl DockerComposeTool {
+    pub fn new() -> Self {
+        Self
+    }
+}
+
+async fn detect_compose_command() -> Result<(String, Vec<String>), String> {
+    if which::which("docker-compose").is_ok() {
+        return Ok(("docker-compose".to_string(), Vec::new()));
+    }
+    if which::which("docker").is_err() {
+        return Err(missing_bin("docker"));
+    }
+    let check = Command::new("docker")
+        .args(["compose", "version"])
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status()
+        .await;
+    match check {
+        Ok(status) if status.success() => Ok(("docker".to_string(), vec!["compose".to_string()])),
+        _ => Err("Error: docker compose is not available".to_string()),
+    }
+}
+
+#[async_trait]
+impl Tool for DockerComposeTool {
+    fn name(&self) -> &str {
+        "docker_compose"
+    }
+
+    fn description(&self) -> &str {
+        "Run docker compose (auto-detect docker compose vs docker-compose)."
+    }
+
+    fn parameters(&self) -> Value {
+        json!({"type":"object","properties":{"args":{"type":"array","items":{"type":"string"}}},"required":["args"]})
+    }
+
+    async fn execute(&self, params: Value) -> String {
+        let mut args = Vec::new();
+        if let Some(arr) = params.get("args").and_then(|v| v.as_array()) {
+            for v in arr {
+                if let Some(s) = v.as_str() {
+                    args.push(s.to_string());
+                }
+            }
+        }
+        let (cmd, prefix) = match detect_compose_command().await {
+            Ok(v) => v,
+            Err(e) => return e,
+        };
+        let mut full_args = prefix;
+        full_args.extend(args);
+        run_cmd(&cmd, &full_args).await
+    }
+}
+
 pub struct SystemdTool;
 
 impl SystemdTool {

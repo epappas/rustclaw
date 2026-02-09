@@ -3,8 +3,8 @@ use crate::agent::subagent::SubagentManager;
 use crate::agent::tools::cron::CronTool;
 use crate::agent::tools::filesystem::{EditFileTool, ListDirTool, ReadFileTool, WriteFileTool};
 use crate::agent::tools::extra::{
-    AnsibleTool, BashTool, DockerTool, GrpcTool, MarkdownParseTool, MarkdownWriterTool, NmapTool,
-    PipTool, PythonTool, SystemdTool, TcpTool, UdpTool, UvTool,
+    AnsibleTool, BashTool, DockerComposeTool, DockerTool, GrpcTool, MarkdownParseTool,
+    MarkdownWriterTool, NmapTool, PipTool, PythonTool, SystemdTool, TcpTool, UdpTool, UvTool,
 };
 use crate::agent::tools::http::HttpRequestTool;
 use crate::agent::tools::json::JsonQueryTool;
@@ -158,6 +158,7 @@ impl AgentLoop {
         self.tools.register(AnsibleTool::new());
         self.tools.register(NmapTool::new());
         self.tools.register(DockerTool::new());
+        self.tools.register(DockerComposeTool::new());
         self.tools.register(SystemdTool::new());
         self.tools.register(GrpcTool::new());
         self.tools.register(TcpTool::new());
