@@ -31,6 +31,21 @@ args: {"type": "today", "content": "Met with team."}
 
 run: memory_read
 args: {"type": "today"}
+
+run: memory_facts_append
+args: {"content": "Repository root is /root/workspace/spacejar/rustclaw."}
+
+run: memory_facts_read
+
+run: memory_policies_append
+args: {"content": "Never delete files without explicit user approval."}
+
+run: memory_policies_read
+
+run: memory_soul_append
+args: {"content": "Temper: calm, precise. Approach: verify before acting."}
+
+run: memory_soul_read
 ```
 
 ## Time

@@ -51,6 +51,12 @@ Common building-block tools:
 - `workspace_search`
 - `memory_read`
 - `memory_append`
+- `memory_facts_read`
+- `memory_facts_append`
+- `memory_policies_read`
+- `memory_policies_append`
+- `memory_soul_read`
+- `memory_soul_append`
 - `time_now`
 - `bash`
 - `python`

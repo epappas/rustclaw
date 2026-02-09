@@ -8,7 +8,10 @@ use crate::agent::tools::extra::{
 };
 use crate::agent::tools::http::HttpRequestTool;
 use crate::agent::tools::json::JsonQueryTool;
-use crate::agent::tools::memory::{MemoryAppendTool, MemoryReadTool};
+use crate::agent::tools::memory::{
+    MemoryAppendTool, MemoryFactsAppendTool, MemoryFactsReadTool, MemoryPoliciesAppendTool,
+    MemoryPoliciesReadTool, MemoryReadTool, MemorySoulAppendTool, MemorySoulReadTool,
+};
 use crate::agent::tools::message::MessageTool;
 use crate::agent::tools::registry::ToolRegistry;
 use crate::agent::tools::search::WorkspaceSearchTool;
@@ -189,6 +192,24 @@ impl AgentLoop {
         }
         if let Ok(mem_append) = MemoryAppendTool::new(self.workspace.clone()) {
             self.tools.register(mem_append);
+        }
+        if let Ok(facts_read) = MemoryFactsReadTool::new(self.workspace.clone()) {
+            self.tools.register(facts_read);
+        }
+        if let Ok(facts_append) = MemoryFactsAppendTool::new(self.workspace.clone()) {
+            self.tools.register(facts_append);
+        }
+        if let Ok(policies_read) = MemoryPoliciesReadTool::new(self.workspace.clone()) {
+            self.tools.register(policies_read);
+        }
+        if let Ok(policies_append) = MemoryPoliciesAppendTool::new(self.workspace.clone()) {
+            self.tools.register(policies_append);
+        }
+        if let Ok(soul_read) = MemorySoulReadTool::new(self.workspace.clone()) {
+            self.tools.register(soul_read);
+        }
+        if let Ok(soul_append) = MemorySoulAppendTool::new(self.workspace.clone()) {
+            self.tools.register(soul_append);
         }
         self.tools.register(TimeNowTool::new());
         self.tools.register(BashTool::new());

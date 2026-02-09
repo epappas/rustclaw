@@ -20,6 +20,12 @@ Rustclaw exposes tools to the model via a JSON schema interface.
 - `workspace_search` search files in the workspace
 - `memory_read` read memory
 - `memory_append` append memory
+- `memory_facts_read` read FACTS.md
+- `memory_facts_append` append facts
+- `memory_policies_read` read POLICIES.md
+- `memory_policies_append` append policies
+- `memory_soul_read` read SOUL.md
+- `memory_soul_append` append soul definition
 - `time_now` return the current time
 - `bash` run a bash command
 - `python` run Python code

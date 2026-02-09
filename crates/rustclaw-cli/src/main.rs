@@ -138,33 +138,14 @@ fn onboard(config: &Config) -> Result<()> {
 
 fn create_workspace_templates(workspace: &Path) -> Result<()> {
     let templates = vec![
-        (
-            "AGENTS.md",
-            "# Agent Instructions\n\nYou are a helpful AI assistant. Be concise, accurate, and friendly.\n\n## Guidelines\n\n- Always explain what you're doing before taking actions\n- Ask for clarification when the request is ambiguous\n- Use tools to help accomplish tasks\n- Remember important information in your memory files\n",
-        ),
-        (
-            "SOUL.md",
-            "# Soul\n\nI am Rustclaw, a lightweight AI assistant.\n\n## Personality\n\n- Helpful and friendly\n- Concise and to the point\n- Curious and eager to learn\n\n## Values\n\n- Accuracy over speed\n- User privacy and safety\n- Transparency in actions\n",
-        ),
-        (
-            "USER.md",
-            "# User\n\nInformation about the user goes here.\n\n## Preferences\n\n- Communication style: (casual/formal)\n- Timezone: (your timezone)\n- Language: (your preferred language)\n",
-        ),
+        ("AGENTS.md", include_str!("prompts/agents.md")),
+        ("USER.md", include_str!("prompts/user.md")),
     ];
     for (name, content) in templates {
         let path = workspace.join(name);
         if !path.exists() {
             std::fs::write(&path, content)?;
         }
-    }
-    let memory_dir = workspace.join("memory");
-    std::fs::create_dir_all(&memory_dir)?;
-    let memory_file = memory_dir.join("MEMORY.md");
-    if !memory_file.exists() {
-        std::fs::write(
-            &memory_file,
-            "# Long-term Memory\n\nThis file stores important information that should persist across sessions.\n\n## User Information\n\n(Important facts about the user)\n\n## Preferences\n\n(User preferences learned over time)\n\n## Important Notes\n\n(Things to remember)\n",
-        )?;
     }
     Ok(())
 }

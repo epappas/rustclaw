@@ -7,7 +7,7 @@ This document explains how the Rustclaw agent works and how it uses tools, skill
 The agent builds a system prompt with:
 - Identity and runtime metadata
 - Workspace bootstrap files (`AGENTS.md`, `SOUL.md`, `USER.md`, `TOOLS.md`, `IDENTITY.md`)
-- Memory (`memory/MEMORY.md` and daily notes)
+- Memory (`memory/SOUL.md`, `memory/MEMORY.md`, `memory/FACTS.md`, `memory/POLICIES.md`, and daily notes)
 - Skills summary and any active skills
 
 ## Tool Execution

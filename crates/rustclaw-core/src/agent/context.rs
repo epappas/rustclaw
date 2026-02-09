@@ -17,9 +17,8 @@ pub struct ContextBuilder {
 }
 
 impl ContextBuilder {
-    pub const BOOTSTRAP_FILES: [&'static str; 5] = [
+    pub const BOOTSTRAP_FILES: [&'static str; 4] = [
         "AGENTS.md",
-        "SOUL.md",
         "USER.md",
         "TOOLS.md",
         "IDENTITY.md",
@@ -100,12 +99,10 @@ impl ContextBuilder {
         );
 
         format!(
-            "# Rustclaw\n\nYou are Rustclaw, a helpful AI assistant. You have access to tools that allow you to:\n- Read, write, and edit files\n- Execute shell commands\n- Search the web and fetch web pages\n- Send messages to users on chat channels\n- Spawn subagents for complex background tasks\n\n## Current Time\n{now}\n\n## Runtime\n{runtime}\n\n## Workspace\nYour workspace is at: {}\n- Memory files: {}/memory/MEMORY.md\n- Daily notes: {}/memory/YYYY-MM-DD.md\n- Custom skills: {}/skills/{{skill-name}}/SKILL.md\n\nIMPORTANT: When responding to direct questions or conversations, reply directly with your text response.\nOnly use the 'message' tool when you need to send a message to a specific chat channel.\nFor normal conversation, just respond with text - do not call the message tool.\n\nAlways be helpful, accurate, and concise. When using tools, explain what you're doing.\nWhen remembering something, write to {}/memory/MEMORY.md",
-            workspace_path.display(),
-            workspace_path.display(),
-            workspace_path.display(),
-            workspace_path.display(),
-            workspace_path.display()
+            include_str!("prompts/identity.md"),
+            now = now,
+            runtime = runtime,
+            workspace = workspace_path.display()
         )
     }
 
