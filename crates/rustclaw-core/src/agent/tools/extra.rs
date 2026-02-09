@@ -1,6 +1,6 @@
 use crate::agent::tools::base::Tool;
 use async_trait::async_trait;
-use pulldown_cmark::{Event, Parser, Tag};
+use pulldown_cmark::{Event, Parser, Tag, TagEnd};
 use serde_json::{json, Value};
 use std::process::Stdio;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
@@ -647,23 +647,23 @@ impl Tool for MarkdownParseTool {
         let mut headings = Vec::new();
         let mut links = Vec::new();
         let mut text = String::new();
-        let mut current_heading = None;
-        let mut current_link = None;
+        let mut current_heading: Option<(u8, String)> = None;
+        let mut current_link: Option<(String, String)> = None;
 
         for event in parser {
             match event {
-                Event::Start(Tag::Heading(level, _, _)) => {
+                Event::Start(Tag::Heading { level, .. }) => {
                     current_heading = Some((level as u8, String::new()));
                 }
-                Event::End(Tag::Heading(_, _, _)) => {
+                Event::End(TagEnd::Heading(_)) => {
                     if let Some((lvl, content)) = current_heading.take() {
                         headings.push(json!({"level": lvl, "text": content.trim()}));
                     }
                 }
-                Event::Start(Tag::Link(_, url, _)) => {
-                    current_link = Some((url.to_string(), String::new()));
+                Event::Start(Tag::Link { dest_url, .. }) => {
+                    current_link = Some((dest_url.to_string(), String::new()));
                 }
-                Event::End(Tag::Link(_, _, _)) => {
+                Event::End(TagEnd::Link) => {
                     if let Some((url, label)) = current_link.take() {
                         links.push(json!({"url": url, "text": label.trim()}));
                     }

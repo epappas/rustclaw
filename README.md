@@ -22,6 +22,11 @@ Inject a system profile:
 rustclaw "analyze recent WhatsApp messages" --system-profile=./system.prompt.md
 ```
 
+Plan mode (dry-run):
+```
+rustclaw --plan "order the current directory"
+```
+
 ## Documentation
 
 - `docs/GETTING_STARTED.md`

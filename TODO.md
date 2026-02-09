@@ -1,6 +1,6 @@
 # TODO
 
-1. Add core tools: python, uv, pip, ansible, tcp, nmap, docker, bash, markdown writer/parser, systemd, grpc, udp.
-2. Wire tools into ToolRegistry and agent loop.
-3. Update docs to reflect new core tools.
+1. Add CLI --plan flag for dry-run planning mode.
+2. Wire plan mode into agent context and execution flow (no tool execution).
+3. Update docs and examples.
 4. Run tests.

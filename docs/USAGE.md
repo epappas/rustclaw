@@ -34,6 +34,15 @@ With a system profile:
 rustclaw "analyze recent WhatsApp messages" --system-profile=./system.prompt.md
 ```
 
+## Plan Mode
+
+Dry-run planning without tool execution:
+```
+rustclaw --plan "order the current directory"
+```
+
+Approve by re-running without `--plan`.
+
 ## Core Tools
 
 Common building-block tools:

@@ -25,8 +25,14 @@ use tracing::{info, warn};
 struct Cli {
     #[arg(long, global = true)]
     config: Option<PathBuf>,
+    #[arg(long, global = true)]
+    system_profile: Option<PathBuf>,
+    #[arg(long, global = true, default_value_t = false)]
+    plan: bool,
+    #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
+    prompt: Vec<String>,
     #[command(subcommand)]
-    command: Commands,
+    command: Option<Commands>,
 }
 
 #[derive(Subcommand)]
@@ -97,13 +103,21 @@ async fn main() -> Result<()> {
     let loader = ConfigLoader::new().with_cli_path(cli.config.clone());
     let config = loader.load();
 
-    match cli.command {
-        Commands::Onboard => onboard(&config)?,
-        Commands::Gateway(args) => gateway(&config, args).await?,
-        Commands::Agent(args) => agent(&config, args).await?,
-        Commands::Status => status(&config),
-        Commands::Channels { cmd } => channels(&config, cmd).await?,
-        Commands::Cron { cmd } => cron(&config, cmd).await?,
+    if let Some(command) = cli.command {
+        match command {
+            Commands::Onboard => onboard(&config)?,
+            Commands::Gateway(args) => gateway(&config, args, cli.system_profile.clone(), cli.plan).await?,
+            Commands::Agent(args) => agent(&config, args, cli.system_profile.clone(), cli.plan).await?,
+            Commands::Status => status(&config),
+            Commands::Channels { cmd } => channels(&config, cmd).await?,
+            Commands::Cron { cmd } => cron(&config, cmd).await?,
+        }
+    } else if !cli.prompt.is_empty() {
+        let prompt = cli.prompt.join(" ");
+        let args = AgentArgs { message: Some(prompt), session: "cli:default".to_string() };
+        agent(&config, args, cli.system_profile.clone(), cli.plan).await?;
+    } else {
+        println!("No command provided. Use --help for usage.");
     }
 
     Ok(())
@@ -176,14 +190,15 @@ fn make_provider(config: &Config) -> Arc<dyn LlmProvider> {
     }
 }
 
-async fn gateway(config: &Config, args: GatewayArgs) -> Result<()> {
+async fn gateway(config: &Config, args: GatewayArgs, system_profile: Option<PathBuf>, plan: bool) -> Result<()> {
     let bus = MessageBus::default();
     let provider = make_provider(config);
     let session_manager = SessionManager::new();
     let cron_store = data_dir().join("cron").join("jobs.json");
     let cron = Arc::new(CronService::new(cron_store));
 
-    let agent = Arc::new(AgentLoop::new(
+    let system_profile = read_system_profile(system_profile)?;
+    let agent = Arc::new(AgentLoop::new_with_options(
         bus.clone(),
         provider,
         config.workspace_path(),
@@ -194,6 +209,8 @@ async fn gateway(config: &Config, args: GatewayArgs) -> Result<()> {
         Some(cron.clone()),
         config.tools.restrict_to_workspace,
         Some(session_manager.clone()),
+        system_profile,
+        plan,
     )?);
 
     let cron_clone = cron.clone();
@@ -257,10 +274,11 @@ async fn gateway(config: &Config, args: GatewayArgs) -> Result<()> {
     Ok(())
 }
 
-async fn agent(config: &Config, args: AgentArgs) -> Result<()> {
+async fn agent(config: &Config, args: AgentArgs, system_profile: Option<PathBuf>, plan: bool) -> Result<()> {
     let bus = MessageBus::default();
     let provider = make_provider(config);
-    let agent = AgentLoop::new(
+    let system_profile = read_system_profile(system_profile)?;
+    let agent = AgentLoop::new_with_options(
         bus.clone(),
         provider,
         config.workspace_path(),
@@ -271,6 +289,8 @@ async fn agent(config: &Config, args: AgentArgs) -> Result<()> {
         None,
         config.tools.restrict_to_workspace,
         None,
+        system_profile,
+        plan,
     )?;
 
     if let Some(message) = args.message {
@@ -497,4 +517,13 @@ async fn cron(_config: &Config, cmd: CronCommand) -> Result<()> {
         }
     }
     Ok(())
+}
+
+fn read_system_profile(path: Option<PathBuf>) -> Result<Option<String>> {
+    let Some(path) = path else {
+        return Ok(None);
+    };
+    let content = std::fs::read_to_string(&path)
+        .map_err(|e| anyhow::anyhow!("Failed to read system profile {}: {}", path.display(), e))?;
+    Ok(Some(content))
 }

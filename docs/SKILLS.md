@@ -22,3 +22,13 @@ metadata: '{"requires": {"bins": ["git"], "env": ["GITHUB_TOKEN"]}}'
 ```
 
 If requirements are missing, the skill is marked unavailable.
+
+## Executable Skills
+
+Skills can be executable by setting:
+
+```
+metadata: '{"kind":"executable","goal":"...","success":"...","inputs":[...],"steps":[...]}'
+```
+
+Steps can call tools or other executable skills. Use the `run_skill` tool to execute them.

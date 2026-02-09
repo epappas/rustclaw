@@ -58,7 +58,7 @@ impl SkillsLoader {
         }
 
         if filter_unavailable {
-            skills.into_iter().filter(|s| self.check_requirements(&self.skill_meta(&s.name))).collect()
+            skills.into_iter().filter(|s| self.check_requirements(&self.skill_meta_json(&s.name))).collect()
         } else {
             skills
         }
@@ -89,7 +89,7 @@ impl SkillsLoader {
         lines.push("<skills>".to_string());
         for s in all_skills {
             let desc = self.skill_description(&s.name);
-            let meta = self.skill_meta(&s.name);
+            let meta = self.skill_meta_json(&s.name);
             let available = self.check_requirements(&meta);
             lines.push(format!("  <skill available=\"{}\">", available));
             lines.push(format!("    <name>{}</name>", escape_xml(&s.name)));
@@ -110,7 +110,7 @@ impl SkillsLoader {
     pub fn get_always_skills(&self) -> Vec<String> {
         let mut out = Vec::new();
         for s in self.list_skills(true) {
-            let meta = self.skill_meta(&s.name);
+            let meta = self.skill_meta_json(&s.name);
             let always = meta.get("always").and_then(|v| v.as_bool()).unwrap_or(false);
             if always {
                 out.push(s.name);
@@ -135,7 +135,7 @@ impl SkillsLoader {
         Some(meta)
     }
 
-    fn skill_meta(&self, name: &str) -> HashMap<String, serde_json::Value> {
+    pub fn skill_meta_json(&self, name: &str) -> HashMap<String, serde_json::Value> {
         let meta = self.get_skill_metadata(name).unwrap_or_default();
         let raw = meta.get("metadata").cloned().unwrap_or_default();
         parse_metadata(&raw)

@@ -51,6 +51,12 @@ With a system profile:
 ./target/release/rustclaw "analyze recent WhatsApp messages" --system-profile=./system.prompt.md
 ```
 
+## Plan Mode
+
+```
+./target/release/rustclaw --plan "order the current directory"
+```
+
 ## Run the Gateway
 
 ```

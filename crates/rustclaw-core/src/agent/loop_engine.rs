@@ -47,6 +47,7 @@ pub struct AgentLoop {
     spawn_tool: Arc<SpawnTool>,
     cron_tool: Option<Arc<CronTool>>,
     running: Arc<std::sync::Mutex<bool>>,
+    plan_mode: bool,
 }
 
 impl AgentLoop {
@@ -90,8 +91,38 @@ impl AgentLoop {
         sessions: Option<SessionManager>,
         system_profile: Option<String>,
     ) -> std::io::Result<Self> {
+        Self::new_with_options(
+            bus,
+            provider,
+            workspace,
+            model,
+            max_iterations,
+            brave_api_key,
+            exec_config,
+            cron_service,
+            restrict_to_workspace,
+            sessions,
+            system_profile,
+            false,
+        )
+    }
+
+    pub fn new_with_options(
+        bus: MessageBus,
+        provider: Arc<dyn LlmProvider>,
+        workspace: PathBuf,
+        model: Option<String>,
+        max_iterations: usize,
+        brave_api_key: Option<String>,
+        exec_config: ExecToolConfig,
+        cron_service: Option<Arc<CronService>>,
+        restrict_to_workspace: bool,
+        sessions: Option<SessionManager>,
+        system_profile: Option<String>,
+        plan_mode: bool,
+    ) -> std::io::Result<Self> {
         let model = model.unwrap_or_else(|| provider.default_model());
-        let context = ContextBuilder::new_with_system_profile(&workspace, system_profile)?;
+        let context = ContextBuilder::new_with_options(&workspace, system_profile, plan_mode)?;
         let sessions = sessions.unwrap_or_else(SessionManager::new);
         let subagents = Arc::new(SubagentManager::new(
             provider.clone(),
@@ -121,6 +152,7 @@ impl AgentLoop {
             spawn_tool,
             cron_tool,
             running: Arc::new(std::sync::Mutex::new(false)),
+            plan_mode,
         };
         agent.register_default_tools();
         Ok(agent)
@@ -248,6 +280,9 @@ impl AgentLoop {
                 .await;
 
             if response.has_tool_calls() {
+                if self.plan_mode {
+                    return Some(self.plan_response(&response));
+                }
                 let tool_call_dicts: Vec<_> = response
                     .tool_calls
                     .iter()
@@ -299,6 +334,31 @@ impl AgentLoop {
             media: vec![],
             metadata: HashMap::new(),
         })
+    }
+
+    fn plan_response(&self, response: &crate::providers::base::LlmResponse) -> OutboundMessage {
+        let mut lines = Vec::new();
+        lines.push("Plan mode: no tools were executed.".to_string());
+        if let Some(content) = &response.content {
+            if !content.trim().is_empty() {
+                lines.push(content.trim().to_string());
+            }
+        }
+        if response.has_tool_calls() {
+            lines.push("\nProposed tool calls:".to_string());
+            for (i, tc) in response.tool_calls.iter().enumerate() {
+                lines.push(format!("{}. {} {}", i + 1, tc.name, tc.arguments));
+            }
+        }
+        lines.push("\nReply with APPROVE to proceed (run again without --plan).".to_string());
+        OutboundMessage {
+            channel: "cli".to_string(),
+            chat_id: "direct".to_string(),
+            content: lines.join("\n"),
+            reply_to: None,
+            media: vec![],
+            metadata: HashMap::new(),
+        }
     }
 
     async fn process_system_message(&self, msg: &InboundMessage) -> Option<OutboundMessage> {

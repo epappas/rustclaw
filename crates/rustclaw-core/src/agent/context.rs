@@ -12,6 +12,8 @@ pub struct ContextBuilder {
     workspace: PathBuf,
     memory: MemoryStore,
     skills: SkillsLoader,
+    system_profile: Option<String>,
+    plan_mode: bool,
 }
 
 impl ContextBuilder {
@@ -24,6 +26,18 @@ impl ContextBuilder {
     ];
 
     pub fn new(workspace: &Path) -> std::io::Result<Self> {
+        Self::new_with_system_profile(workspace, None)
+    }
+
+    pub fn new_with_system_profile(workspace: &Path, system_profile: Option<String>) -> std::io::Result<Self> {
+        Self::new_with_options(workspace, system_profile, false)
+    }
+
+    pub fn new_with_options(
+        workspace: &Path,
+        system_profile: Option<String>,
+        plan_mode: bool,
+    ) -> std::io::Result<Self> {
         let memory = MemoryStore::new(workspace)?;
         let builtin_skills = builtin_skills_dir();
         let skills = SkillsLoader::new(workspace, builtin_skills);
@@ -31,12 +45,22 @@ impl ContextBuilder {
             workspace: workspace.to_path_buf(),
             memory,
             skills,
+            system_profile,
+            plan_mode,
         })
     }
 
     pub fn build_system_prompt(&self, skill_names: Option<&[String]>) -> String {
         let mut parts = Vec::new();
+        if let Some(profile) = &self.system_profile {
+            if !profile.trim().is_empty() {
+                parts.push(profile.clone());
+            }
+        }
         parts.push(self.identity());
+        if self.plan_mode {
+            parts.push("# Plan Mode\n\nYou are in plan mode. Do not execute tools. Provide a concise plan and the exact tool calls you would run. Ask for explicit approval before execution.".to_string());
+        }
         let bootstrap = self.load_bootstrap_files();
         if !bootstrap.is_empty() {
             parts.push(bootstrap);
